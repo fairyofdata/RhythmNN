@@ -1,0 +1,11 @@
+# 개인 데이터: 플레이 기록, 곡별 특징, 수정한 채보
+data/
+
+# 로컬 도구 설정
+.claude/
+
+node_modules/
+__pycache__/
+*.mp3
+*.m4a
+*.wav

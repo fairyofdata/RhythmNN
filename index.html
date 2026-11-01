@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RhythmNN</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0d0f14; color: #e8ecf5; font: 15px/1.5 system-ui, "Malgun Gothic", sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 40px 16px; }
+  [hidden] { display: none !important; }
+  h1 { margin: 0 0 4px; font-size: 26px; }
+  p.sub { margin: 0 0 24px; color: #8a93a8; }
+  #warn { margin: 0 0 16px; padding: 10px 14px; border: 1px solid #6b5a2a; border-radius: 8px; color: #e3d27f; font-size: 14px; }
+  #drop { border: 2px dashed #2f3748; border-radius: 12px; padding: 36px 16px; text-align: center; color: #8a93a8; cursor: pointer; }
+  #drop.over { border-color: #3d7bff; color: #e8ecf5; }
+  #panel { margin-top: 24px; }
+  h2 { margin: 0 0 12px; font-size: 18px; word-break: break-all; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+  label { display: flex; flex-direction: column; gap: 4px; color: #8a93a8; font-size: 13px; }
+  label.row { flex-direction: row; align-items: center; gap: 6px; color: #e8ecf5; font-size: 14px; white-space: nowrap; }
+  input[type=number], select { background: #151923; color: #e8ecf5; border: 1px solid #2f3748; border-radius: 6px; padding: 7px 9px; font: inherit; }
+  input[type=range] { width: 100%; }
+  .buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 20px; }
+  button { background: #1c2230; color: #e8ecf5; border: 1px solid #2f3748; border-radius: 6px; padding: 9px 16px; font: inherit; cursor: pointer; white-space: nowrap; }
+  button.primary { background: #3d7bff; border-color: #3d7bff; font-weight: 600; }
+  button:disabled { opacity: .45; cursor: default; }
+  #status { margin-top: 14px; color: #8a93a8; min-height: 1.5em; }
+  #result { margin-top: 20px; padding: 16px; background: #151923; border-radius: 10px; }
+  #result b { font-size: 22px; }
+  #stage { position: fixed; inset: 0; }
+  #stage canvas { width: 100%; height: 100%; display: block; }
+  #editor { position: fixed; inset: 0; display: flex; flex-direction: column; background: #0d0f14; }
+  #editor .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; border-bottom: 1px solid #2f3748; }
+  #editor .bar button, #editor .bar select { padding: 5px 10px; font-size: 14px; }
+  #editor .bar label { flex-direction: row; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; }
+  #edSeek { flex: 1 1 160px; min-width: 120px; }
+  #edInfo { color: #8a93a8; font-size: 13px; font-variant-numeric: tabular-nums; }
+  #editor .help { padding: 4px 12px; color: #6b7386; font-size: 12px; }
+  #editor canvas { flex: 1; min-height: 0; width: 100%; display: block; cursor: crosshair; }
+</style>
+</head>
+<body>
+<main id="menu">
+  <h1>RhythmNN</h1>
+  <p class="sub">mp3를 분석해 채보를 만들고 키보드로 플레이합니다.</p>
+  <div id="warn" hidden>로컬 서버에 연결되지 않았습니다. 플레이는 되지만 수정본과 플레이 기록이 저장되지 않습니다. <code>node server.js</code>로 실행해 주세요.</div>
+
+  <div id="drop">여기에 음악 파일을 끌어다 놓거나 클릭해서 선택</div>
+  <input id="file" type="file" accept="audio/*" hidden>
+
+  <section id="panel" hidden>
+    <h2 id="title"></h2>
+    <div class="grid">
+      <label>난이도
+        <select id="difficulty">
+          <option value="easy">Easy</option>
+          <option value="normal" selected>Normal</option>
+          <option value="hard">Hard</option>
+        </select>
+      </label>
+      <label>레인 수
+        <select id="lanes">
+          <option value="4" selected>4 (D F J K)</option>
+          <option value="5">5 (D F ␣ J K)</option>
+          <option value="6">6 (S D F J K L)</option>
+          <option value="7">7 (S D F ␣ J K L)</option>
+        </select>
+      </label>
+      <label>BPM <input id="bpm" type="number" step="0.01" min="30" max="400"></label>
+      <label>첫 박 위치 (초) <input id="offset" type="number" step="0.001"></label>
+      <label>노트 속도 <input id="speed" type="range" min="300" max="1400" step="50" value="700"></label>
+      <label>오디오 지연 보정 (ms) <input id="audioOffset" type="number" step="5" value="0"></label>
+    </div>
+    <div class="buttons">
+      <button id="play" class="primary">시작</button>
+      <label class="row"><input id="autoplay" type="checkbox"> 자동 플레이(미리보기)</label>
+    </div>
+    <div class="buttons">
+      <button id="edit">채보 수정</button>
+      <button id="regen">자동 생성으로 되돌리기</button>
+    </div>
+    <div id="status"></div>
+    <div id="result" hidden></div>
+  </section>
+  <div id="loading" style="margin-top:14px;color:#8a93a8"></div>
+</main>
+
+<div id="stage" hidden><canvas id="canvas"></canvas></div>
+
+<div id="editor" hidden>
+  <div class="bar">
+    <button id="edPlay">▶ 재생</button>
+    <label>스냅 <select id="edSnap"><option value="4">1/4</option><option value="2">1/8</option><option value="1" selected>1/16</option></select></label>
+    <label>배속 <select id="edRate"><option value="1" selected>1.0×</option><option value="0.75">0.75×</option><option value="0.5">0.5×</option></select></label>
+    <label>확대 <select id="edZoom"><option value="200">작게</option><option value="400" selected>보통</option><option value="800">크게</option></select></label>
+    <label><input id="edTick" type="checkbox" checked> 타격음</label>
+    <label><input id="edRecord" type="checkbox"> 키 입력으로 노트 추가</label>
+    <input id="edSeek" type="range" min="0" max="1000" value="0">
+    <button id="edUndo">실행 취소</button>
+    <button id="edRedo">다시 실행</button>
+    <button id="edSave" class="primary">저장</button>
+    <button id="edClose">닫기</button>
+    <span id="edInfo"></span>
+  </div>
+  <div class="help">칸 클릭: 노트 추가/삭제 · 휠·↑↓: 이동 · Enter: 재생/정지 · Ctrl+Z / Ctrl+Y · Ctrl+S: 저장 · Esc: 닫기 · 왼쪽 파란 막대는 소리가 시작되는 지점</div>
+  <canvas id="edCanvas"></canvas>
+</div>
+
+<script src="js/analyzer.js"></script>
+<script src="js/structure.js"></script>
+<script src="js/generator.js"></script>
+<script src="js/game.js"></script>
+<script src="js/editor.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const SETTINGS = ['difficulty', 'lanes', 'speed', 'audioOffset'];
+  const DECODE_RATE = 44100; // 기기 설정과 무관하게 같은 분석 결과가 나오도록 고정
+
+  let ctx = null, buffer = null, feat = null, chart = null, songId = '', songTitle = '';
+  let grid = null, structure = null, sections = null; // 현재 BPM·첫 박 기준의 틱 격자 특징과 곡 구조
+  let seq = 0, unsaved = false;
+  const game = RNNGame.createGame($('canvas'));
+  const editor = RNNEditor.createEditor({
+    root: $('editor'), canvas: $('edCanvas'), play: $('edPlay'), snap: $('edSnap'), rate: $('edRate'),
+    zoom: $('edZoom'), tick: $('edTick'), record: $('edRecord'), seek: $('edSeek'),
+    undo: $('edUndo'), redo: $('edRedo'), save: $('edSave'), close: $('edClose'), info: $('edInfo'),
+  });
+
+  // 파일 내용 해시(cyrb53). 곡의 식별자이자 채보 생성 시드.
+  function hashBytes(bytes) {
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (let i = 0; i < bytes.length; i++) {
+      h1 = Math.imul(h1 ^ bytes[i], 2654435761);
+      h2 = Math.imul(h2 ^ bytes[i], 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
+  }
+
+  // 실패하면 undefined. 서버 없이(file://) 열어도 플레이는 되게 한다.
+  async function api(method, url, body) {
+    try {
+      const r = await fetch(url, {
+        method,
+        headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      if (!r.ok) throw new Error(String(r.status));
+      const data = await r.json();
+      $('warn').hidden = true;
+      return data;
+    } catch (e) {
+      $('warn').hidden = false;
+      return undefined;
+    }
+  }
+  const chartUrl = () => `/api/chart?song=${songId}&difficulty=${$('difficulty').value}&lanes=${$('lanes').value}`;
+
+  function loadSettings() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('rhythmnn-settings') || '{}');
+      SETTINGS.forEach((k) => { if (saved[k] != null) $(k).value = saved[k]; });
+    } catch (e) { /* 저장소를 못 쓰는 환경 */ }
+  }
+  function saveSettings() {
+    try {
+      const out = {};
+      SETTINGS.forEach((k) => { out[k] = $(k).value; });
+      localStorage.setItem('rhythmnn-settings', JSON.stringify(out));
+    } catch (e) { /* 무시 */ }
+  }
+
+  function showChart() {
+    const kind = chart.source === 'edited' ? (unsaved ? '수정본 (저장 안 됨)' : '수정본') : '자동 생성';
+    $('status').textContent =
+      `${kind} · 노트 ${chart.notes.length}개 · 초당 ${(chart.notes.length / chart.duration).toFixed(2)}개 · ` +
+      `${Math.floor(chart.duration / 60)}:${String(Math.floor(chart.duration % 60)).padStart(2, '0')}` +
+      ` · 구간 ${sections.map((s) => s.label).join(' ')}`;
+    $('regen').disabled = chart.source !== 'edited';
+  }
+
+  function generate() {
+    return RNNGenerator.generate(feat, grid, structure, {
+      songId,
+      title: songTitle,
+      difficulty: $('difficulty').value,
+      lanes: Number($('lanes').value),
+    });
+  }
+
+  // 틱 격자는 BPM·첫 박에 따라 달라지므로 값이 바뀔 때만 다시 만들고 저장한다
+  function prepareGrid(bpm, offset) {
+    if (grid && grid.bpm === bpm && grid.offset === offset) return;
+    grid = RNNAnalyzer.grid(feat, bpm, offset);
+    structure = RNNStructure.analyze(grid);
+    sections = structure.sections;
+    saveFeatures();
+  }
+
+  // 저장된 수정본이 있으면 그것을, 없으면 자동 생성 채보를 쓴다
+  async function refreshChart(forceGenerate) {
+    const my = ++seq;
+    const saved = forceGenerate ? null : await api('GET', chartUrl());
+    if (my !== seq) return;
+    unsaved = false;
+    if (saved) {
+      $('bpm').value = saved.bpm;
+      $('offset').value = saved.offset;
+    }
+    prepareGrid(Number($('bpm').value) || feat.bpm, $('offset').value === '' ? feat.offset : Number($('offset').value));
+    chart = saved || generate();
+    showChart();
+  }
+
+  // 수정본에는 당시의 자동 생성 결과를 함께 남긴다 (규칙 → 사람 수정의 차이가 학습 신호)
+  function editedChart(notes) {
+    return Object.assign({}, chart, {
+      notes,
+      source: 'edited',
+      generatedNotes: chart.generatedNotes || chart.notes,
+      editedAt: new Date().toISOString(),
+    });
+  }
+
+  // 채보와 틱 단위로 정렬된 특징 시퀀스. mel은 [nTicks × nMel], chroma는 [nTicks × 12]를 한 줄로 편 것.
+  // repeat[틱]은 같은 내용이 몇 틱 앞에 있는지(없으면 0).
+  function saveFeatures() {
+    const round = (a) => Array.from(a, (v) => Math.round(v * 1000) / 1000);
+    api('PUT', `/api/song?song=${songId}&bpm=${grid.bpm}&offset=${grid.offset}`, {
+      songId, title: songTitle, duration: feat.duration,
+      bpm: grid.bpm, offset: grid.offset, division: grid.division, nTicks: grid.nTicks, nMel: grid.nMel,
+      sections, repeat: Array.from(structure.repeat),
+      mel: round(grid.mel), chroma: round(grid.chroma),
+      perc: round(grid.perc), harm: round(grid.harm), rms: round(grid.rms),
+    });
+  }
+
+  async function loadAudio(arrayBuffer, name) {
+    $('loading').textContent = '분석 중…';
+    $('panel').hidden = true;
+    $('result').hidden = true;
+    try {
+      songId = hashBytes(new Uint8Array(arrayBuffer)); // decodeAudioData가 버퍼를 가져가기 전에
+      ctx = ctx || new AudioContext({ sampleRate: DECODE_RATE });
+      buffer = await ctx.decodeAudioData(arrayBuffer);
+      await new Promise((r) => setTimeout(r, 30)); // "분석 중" 표시가 그려질 틈
+      const channels = [];
+      for (let c = 0; c < buffer.numberOfChannels; c++) channels.push(buffer.getChannelData(c));
+      feat = RNNAnalyzer.analyze(channels, buffer.sampleRate);
+      songTitle = name.replace(/\.[^.]+$/, '');
+      $('title').textContent = songTitle;
+      $('bpm').value = feat.bpm;
+      $('offset').value = feat.offset.toFixed(3);
+      grid = null;
+      await refreshChart(false);
+      $('panel').hidden = false;
+      $('loading').textContent = '';
+    } catch (e) {
+      $('loading').textContent = '파일을 읽지 못했습니다: ' + e.message;
+    }
+  }
+
+  function logPlay(r, played) {
+    api('POST', '/api/plays', {
+      at: new Date().toISOString(),
+      songId, title: played.title, difficulty: played.difficulty, lanes: played.lanes,
+      bpm: played.bpm, offset: played.offset, division: played.division, source: played.source,
+      speed: Number($('speed').value), audioOffsetMs: Number($('audioOffset').value),
+      aborted: r.aborted, endTime: r.log.endTime, score: r.score, maxCombo: r.maxCombo, counts: r.counts,
+      notes: r.log.notes, stray: r.log.stray,
+    });
+  }
+
+  function showResult(r, played, autoplay) {
+    $('stage').hidden = true;
+    $('menu').hidden = false;
+    const c = r.counts;
+    const judged = c.PERFECT + c.GOOD + c.OK + c.MISS;
+    if (!autoplay && judged > 0) logPlay(r, played);
+    if (r.aborted && !r.score) return;
+    let html =
+      `<b>${r.score}</b> · 정확도 ${(r.accuracy * 100).toFixed(1)}% · 최대 콤보 ${r.maxCombo}<br>` +
+      `PERFECT ${c.PERFECT} · GOOD ${c.GOOD} · OK ${c.OK} · MISS ${c.MISS}`;
+    if (!autoplay && judged - c.MISS >= 20) {
+      const m = Math.round(r.meanErrorMs);
+      html += `<br>평균 타이밍 오차 ${m > 0 ? '+' : ''}${m}ms (${m > 0 ? '늦게' : '빠르게'} 침)`;
+      if (Math.abs(m) >= 15) html += ` → 지연 보정을 ${Number($('audioOffset').value) + m}ms로 바꿔 보세요.`;
+    }
+    $('result').innerHTML = html;
+    $('result').hidden = false;
+  }
+
+  $('play').onclick = async () => {
+    saveSettings();
+    await ctx.resume();
+    const played = chart, autoplay = $('autoplay').checked;
+    $('menu').hidden = true;
+    $('stage').hidden = false;
+    game.start(ctx, buffer, played, {
+      speed: Number($('speed').value),
+      audioOffsetMs: Number($('audioOffset').value),
+      autoplay,
+      onEnd: (r) => showResult(r, played, autoplay),
+    });
+  };
+
+  $('edit').onclick = async () => {
+    saveSettings();
+    await ctx.resume();
+    $('menu').hidden = true;
+    editor.open(ctx, buffer, feat, chart, {
+      audioOffsetMs: Number($('audioOffset').value),
+      sections,
+      onSave: async (notes) => {
+        const next = editedChart(notes);
+        const ok = (await api('PUT', chartUrl(), next)) !== undefined;
+        chart = next;
+        unsaved = !ok;
+        return ok;
+      },
+      onClose: (notes, touched, dirty) => {
+        if (touched && dirty) { chart = editedChart(notes); unsaved = true; }
+        $('menu').hidden = false;
+        showChart();
+      },
+    });
+  };
+
+  ['difficulty', 'lanes'].forEach((id) => { $(id).onchange = () => refreshChart(false); });
+  ['bpm', 'offset'].forEach((id) => { $(id).onchange = () => refreshChart(true); });
+  $('regen').onclick = () => {
+    $('bpm').value = feat.bpm;
+    $('offset').value = feat.offset.toFixed(3);
+    refreshChart(true);
+  };
+
+  const drop = $('drop');
+  const pick = (f) => f && f.arrayBuffer().then((ab) => loadAudio(ab, f.name));
+  drop.onclick = () => $('file').click();
+  $('file').onchange = (e) => pick(e.target.files[0]);
+  drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('over'); };
+  drop.ondragleave = () => drop.classList.remove('over');
+  drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('over'); pick(e.dataTransfer.files[0]); };
+
+  loadSettings();
+  // 콘솔 확인용
+  window.RNN = { get feat() { return feat; }, get grid() { return grid; }, get structure() { return structure; }, get chart() { return chart; } };
+
+  // 개발용: ?src=파일 로 같은 폴더의 오디오를 바로 불러온다
+  const src = new URLSearchParams(location.search).get('src');
+  if (src) fetch(src).then((r) => r.arrayBuffer()).then((ab) => loadAudio(ab, decodeURIComponent(src.split('/').pop())));
+})();
+</script>
+</body>
+</html>
