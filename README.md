@@ -36,3 +36,15 @@ node server.js
 - `data/plays.jsonl`: 한 줄에 한 판. 노트별 타이밍 오차(ms), 미스, 노트 없는 곳을 친 입력
 
 `songId`는 파일 내용의 해시이며, 같은 파일·난이도·레인 수면 항상 같은 채보가 생성됩니다.
+
+## 학습 환경
+
+```bash
+py -3.14 -m venv .venv
+.venv\Scripts\python -m pip install -r ml\requirements.txt
+.venv\Scripts\python ml\check_env.py
+```
+
+## 의사결정 기록
+
+주요 결정과 이유는 [docs/adr](docs/adr/README.md)에 있습니다.
