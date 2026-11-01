@@ -2,8 +2,7 @@
 data/
 
 # 로컬 도구 설정
-.claude/
-
+.claude/settings.local.json
 node_modules/
 __pycache__/
 .venv/

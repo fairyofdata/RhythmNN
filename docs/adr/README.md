@@ -12,3 +12,4 @@
 | [0006](0006-tick-aligned-features.md) | 학습 데이터는 채보와 틱 단위로 정렬된 특징 시퀀스로 저장한다 | 채택 |
 | [0007](0007-structure-analysis.md) | 곡 구조는 자기유사도 행렬로 추정하고, 생성기에 반영한다 | 채택 |
 | [0008](0008-pytorch-environment.md) | 학습 환경 — 프로젝트 내 venv, Python 3.14, PyTorch CUDA 13.0 | 채택 |
+| [0009](0009-session-state-file.md) | 세션 간 작업 상황은 state.md로 넘기고, CLAUDE.md와 Stop 훅으로 유지한다 | 채택 |
