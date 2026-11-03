@@ -1,0 +1,17 @@
+# RhythmNN — 학습 환경 (PyTorch CUDA 13.0)
+#
+# torch의 +cu130 빌드는 PyPI에 없고 PyTorch 전용 인덱스에만 있습니다.
+# 아래 --extra-index-url 때문에 그냥 이렇게 설치하면 됩니다:
+#
+#   python -m venv .venv
+#   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+#
+# CPU만 쓸 경우 이 파일 대신:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+#
+# 정확한 버전까지 그대로 재현하려면 requirements.lock.txt 를 쓰세요.
+# 원래 환경은 Python 3.14.7 이었습니다.
+
+--extra-index-url https://download.pytorch.org/whl/cu130
+
+torch==2.14.1+cu130
