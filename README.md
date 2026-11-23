@@ -74,4 +74,4 @@ py -3.14 -m venv .venv
 
 - [state.md](state.md): 지금 상태, 다음 작업, 보류 사항. 작업 단위마다 갱신합니다.
 - [docs/adr](docs/adr/README.md): 되돌리기 어려운 결정과 이유, 버린 대안.
-- `CLAUDE.md`, `.claude/`: AI 에이전트 세션이 위 두 문서를 이어받도록 하는 설정(state.md 자동 로드, 갱신 스킬 `/state`, 갱신 누락을 알리는 Stop 훅). (ADR-0009)
+- `CLAUDE.md`: AI 에이전트 세션이 위 두 문서를 이어받도록 하는 설정(state.md 자동 로드). 갱신 스킬 `/harness:state`와 갱신 누락을 알리는 Stop 훅은 사용자 범위 Claude Code 플러그인 `harness`가 맡는다. (ADR-0009, ADR-0010)

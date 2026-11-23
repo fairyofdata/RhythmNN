@@ -9,3 +9,7 @@ __pycache__/
 *.mp3
 *.m4a
 *.wav
+
+# 개인 산출물 — 레포에 넣지 않는다(불가피하면 여기에, 로컬만)
+_private/
+*.private.*
