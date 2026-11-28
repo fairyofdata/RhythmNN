@@ -1,6 +1,6 @@
 # 작업 상황
 
-갱신: 2026-11-24 · 갱신 절차는 `/harness:state` · 결정 기록은 [docs/adr](docs/adr/README.md)
+갱신: 2026-11-28 · 갱신 절차는 `/harness:state` · 결정 기록은 [docs/adr](docs/adr/README.md)
 
 ## 현재 상태
 
@@ -30,6 +30,7 @@
 - **롱노트 등 탭 외 노트**: 범위 밖(키보드·탭 전용). 형식은 확장 여지만 둔다. (ADR-0004)
 
 ## 최근 결정
+- 2026-11-28 결정 기록 머리(제목 `# NNNN. 제목`·상태 줄·색인 표 「번호 | 결정 | 상태 | 날짜」)와 CLAUDE.md 세션 규칙 절을 표준 문안으로 — 구조만, 본문은 그대로.
 - 2026-11-24 하네스 장치를 레포 사본에서 플러그인 `harness`(사용자 범위)로 옮김 — `.claude/`의 state-check.js·state 스킬·Stop 등록을 걷음. 갱신 절차는 `/harness:state`. 개인 산출물 금지 줄과 .gitignore `_private/`·`*.private.*`.
 
 - ADR-0009 세션 간 작업 상황은 state.md로 넘기고, CLAUDE.md 가져오기와 Stop 훅으로 유지한다.
