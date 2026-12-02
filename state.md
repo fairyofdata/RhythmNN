@@ -6,9 +6,9 @@
 
 - 게임 기본 흐름이 동작한다: 오디오 분석(BPM·첫 박·멜·크로마·HPSS) → 구조 분석(SSM 구간·반복) → 규칙 생성 채보 → 키보드 플레이 → 에디터 수정 → `data/` 저장.
 - 학습 환경 구성 완료(ADR-0008): `.venv`, torch 2.14.1+cu130, RTX 3070 8GB. `ml/check_env.py`로 점검.
-- 의존성 명시: `requirements.txt`(직접 의존성 torch만), `requirements.lock.txt`(pip freeze 전체 고정). torch의 +cu130 빌드는 PyPI에 없어 `--extra-index-url https://download.pytorch.org/whl/cu130`이 필요하며 두 파일에 적어 두었다(커밋 5a64e3c). 옛 `ml/requirements.txt`가 아직 남아 있다(아래 보류).
+- 의존성 명시: `requirements.txt`(직접 의존성 torch만), `requirements.lock.txt`(pip freeze 전체 고정). torch의 +cu130 빌드는 PyPI에 없어 `--extra-index-url https://download.pytorch.org/whl/cu130`이 필요하며 두 파일에 적어 두었다(커밋됨). 옛 `ml/requirements.txt`가 아직 남아 있다(아래 보류).
 - 저장소 폴더 이동 완료(홈 아래 `gitdev/RhythmNN`). venv는 재생성하지 않았고 `ml/check_env.py`가 통과한다(2026-12-03 실측: python 3.14.7 / torch 2.14.1+cu130 / RTX 3070에서 커널 동작). `.claude/launch.json`은 절대경로 대신 상대경로 `server.js`를 쓴다. 이동 때 생긴 `.claude/launch.json.bak-reorg-20261103-194434`는 추적되지 않은 채 남아 있다.
-- README: 학습 환경·구성 절을 루트 `requirements.txt`/`requirements.lock.txt` 기준으로 갱신하고(커밋 cb07ab6), 확정된 입출력 표현과 미결 항목을 적은 「학습 설계」 절을 추가(2026-12-03).
+- README: 학습 환경·구성 절을 루트 `requirements.txt`/`requirements.lock.txt` 기준으로 갱신하고, 확정된 입출력 표현과 미결 항목을 적은 「학습 설계」 절을 추가(2026-12-03).
 - 공개 준비(ADR-0011, 2026-12-03): MIT `LICENSE` 추가, 추적 파일에서 홈 절대경로 제거, 가중치 배포 논의를 `_private/`로 옮김. git 역사에 음원·`data/`가 들어간 적은 없음(확인). 커밋 작성자 이메일을 GitHub noreply로 재작성하고 force push 했다. 레포 공개 전환은 사용자가 GitHub에서 한다.
 - 학습 데이터: 새 형식 특징 파일 0개, 수정 채보 0개, 플레이 기록 1판(2026-12-03 `check_env.py`로 확인). 그 곡의 특징 파일은 이전 형식이라 곡을 다시 열면 새 형식이 생긴다.
 
