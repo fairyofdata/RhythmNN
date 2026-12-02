@@ -1,87 +1,93 @@
+<!-- Source: README_KR.md (Korean is the source; English and Japanese are translations) · synced 2026-12-03 -->
+
 # RhythmNN
 
-내가 가진 음악 파일로 채보를 만들고 키보드로 플레이하는 리듬게임이자, **외부 채보 말뭉치 없이 한 사람의 플레이와 수정만으로 채보 생성 모델을 학습하는** 실험입니다.
+[English](README.md) · [한국어](README_KR.md) · [日本語](README_JP.md)
 
-진행 상황과 보류 사항은 [state.md](state.md), 결정과 이유는 [docs/adr](docs/adr/README.md)에 있습니다.
+[![hygiene](https://github.com/fairyofdata/RhythmNN/actions/workflows/hygiene.yml/badge.svg)](https://github.com/fairyofdata/RhythmNN/actions/workflows/hygiene.yml)
 
-## 연구 방향
+A rhythm game that builds charts from your own music files and lets you play them on the keyboard — and an experiment in **training a chart-generation model without any external chart corpus, using only one person's plays and edits**.
 
-채보 생성을 **오디오 특징 시퀀스를 조건으로 한 토큰 시퀀스 생성**으로 봅니다. 16분음표 틱마다 "어느 레인을 누르는가"(레인 조합, 4레인이면 16가지)가 하나의 토큰이고, 같은 틱의 오디오 특징(멜·크로마·타악/화성 온셋·음량)과 곡 구조(구간 라벨, 반복)가 조건입니다. 번역·캡셔닝과 같은 조건부 언어 모델 문제입니다.
+Progress is in [Current stage](#current-stage) below; decisions and their reasons are in [docs/adr](docs/adr/README.md) (in Korean).
 
-기존 연구(Dance Dance Convolution, osu!/BeatSaber 생성 모델 등)는 대량의 사람이 만든 채보 말뭉치에 기댑니다. 이 프로젝트의 차별점은 셋입니다.
+## Research direction
 
-1. **말뭉치 없는 학습** — 규칙 기반 생성기가 첫 교사입니다. 그 출력으로 사전학습하고, 사용자가 에디터로 고친 채보(지도 신호)와 플레이 기록(판정 오차·미스·헛친 입력, 보상 신호)으로 미세조정합니다. (ADR-0002)
-2. **한 사람에게 맞춘 개인화** — 데이터는 한 플레이어와 그 사람의 음악 라이브러리뿐입니다. 적은 데이터로 취향과 실력에 맞추는 것이 목표입니다.
-3. **학습에 맞춘 자체 형식** — 채보와 특징이 같은 틱 격자에 정렬되어 저장되므로, 정렬 작업 없이 바로 시퀀스 학습에 쓸 수 있습니다. 같은 곡이면 항상 같은 채보가 나와(내용 해시 + 결정적 생성) 실험을 재현할 수 있습니다. (ADR-0004~0006)
+Chart generation is treated as **token-sequence generation conditioned on a sequence of audio features**. At every 16th-note tick, "which lanes are pressed" (a lane combination — 16 possibilities with 4 lanes) is one token, and the audio features at that tick (mel, chroma, percussive/harmonic onsets, loudness) together with the song structure (section labels, repetition) are the condition. It is the same kind of conditional language-modeling problem as translation or captioning.
 
-범위는 키보드 플레이, 탭 노트입니다.
+Prior work (Dance Dance Convolution, generative models for osu!/Beat Saber, etc.) relies on large corpora of human-made charts. This project differs in three ways.
 
-## 학습 설계
+1. **Training without a corpus** — a rule-based generator is the first teacher. The model is pre-trained on its output, then fine-tuned on charts the user corrected in the editor (supervision signal) and on play logs (timing error, misses, presses where there was no note — a reward signal). (ADR-0002)
+2. **Personalization to one person** — the only data is one player and their music library. The goal is to fit that person's taste and skill from little data.
+3. **A format built for training** — charts and features are stored aligned on the same tick grid, so they can go straight into sequence training with no alignment step. The same song always yields the same chart (content hash + deterministic generation), so experiments are reproducible. (ADR-0004–0006)
 
-여기까지는 결정 기록으로 확정된 것입니다.
+Scope: keyboard play, tap notes.
+
+## Training design
+
+What follows is settled in the decision records.
 
 | | |
 |---|---|
-| 입력 | 틱마다 55차원 — 멜 40(log1p), 크로마 12(L2 정규화), 타악·화성 온셋 2, 음량 1. 여기에 구간 라벨과 `repeat`(같은 내용이 몇 틱 앞에 있는지)가 붙습니다. (ADR-0006) |
-| 출력 | 틱마다 레인 조합 하나. 어휘는 레인 수에 따라 4레인 16개, 7레인 128개입니다. (ADR-0004) |
-| 정렬 | 채보·특징·플레이 로그가 모두 같은 틱 격자에 올라가 있어 별도 정렬이 필요 없습니다. 격자는 BPM과 첫 박으로 정해지고 파일 이름에 둘이 들어갑니다. (ADR-0006) |
-| 학습 신호 | ① 규칙 생성기 출력으로 사전학습 → ② 에디터 수정본(자동 생성 결과와의 차이) → ③ 플레이 로그(노트별 타이밍 오차, 미스, 노트 없는 곳을 친 입력, 중도 종료). "사람 채보와 닮게"가 아니라 "실제로 쳐지고 고칠 게 적게"를 목표로 삼습니다. (ADR-0002) |
+| Input | 55 dimensions per tick — mel 40 (log1p), chroma 12 (L2-normalized), percussive and harmonic onsets 2, loudness 1. Section labels and `repeat` (how many ticks back the same content appears) are attached. (ADR-0006) |
+| Output | One lane combination per tick. The vocabulary depends on the lane count: 16 for 4 lanes, 128 for 7 lanes. (ADR-0004) |
+| Alignment | Charts, features and play logs all sit on the same tick grid, so no separate alignment is needed. The grid is set by the BPM and the first beat, and both go into the file name. (ADR-0006) |
+| Training signals | ① pre-train on the rule generator's output → ② editor corrections (the difference from the auto-generated result) → ③ play logs (per-note timing error, misses, presses where there was no note, quitting midway). The aim is not "resemble human charts" but "actually playable, with little to fix". (ADR-0002) |
 
-아직 정하지 않은 것들입니다. 정해지는 대로 결정 기록에 남깁니다.
+Not decided yet. Each will go into the decision records as it is settled.
 
-- 모델 구조와 크기. 데이터가 한 사람 분량이라 작다는 제약에서 출발해야 합니다.
-- 토크나이저 세부 — 레인 조합을 그대로 쓸지, 쉼과 반복 구간을 압축할지, 구간 라벨을 어떻게 넣을지, 레인 수가 다른 채보를 한 어휘로 묶을지.
-- 목적함수, 그리고 플레이 로그를 어떤 형태(가중 지도학습 / 보상)로 쓸지.
-- 평가 지표와 평가 세트. 규칙 생성기가 정답이 아니므로, 사람이 끝까지 고친 소수의 채보가 유일한 기준입니다.
+- Model architecture and size. The data is one person's worth, so the starting constraint is that it is small.
+- Tokenizer details — whether to use lane combinations as they are, whether to compress rests and repeated sections, how to feed section labels, whether to put charts with different lane counts in one vocabulary.
+- The objective, and in what form to use play logs (weighted supervised learning / reward).
+- Evaluation metrics and the evaluation set. The rule generator is not ground truth, so the only reference is a small number of charts a person has corrected all the way through.
 
-## 현재 단계
+## Current stage
 
-| 단계 | 상태 |
+| Stage | Status |
 |---|---|
-| 오디오 분석, 곡 구조 분석, 규칙 기반 생성 | 동작 |
-| 플레이, 판정, 플레이 기록 저장 | 동작 |
-| 채보 에디터, 수정본 저장 | 동작 |
-| 학습 환경(PyTorch CUDA) | 구성됨 |
-| 라이브러리 일괄 처리(교사 데이터 생성) | 다음 작업 |
-| 토크나이저, 첫 모델, 평가 | 예정 |
+| Audio analysis, song-structure analysis, rule-based generation | Working |
+| Play, judgment, saving play logs | Working |
+| Chart editor, saving corrections | Working |
+| Training environment (PyTorch CUDA) | Set up |
+| Batch processing of the library (generating teacher data) | Next |
+| Tokenizer, first model, evaluation | Planned |
 
-## 실행
+## Running
 
-Node.js만 있으면 됩니다(추가 패키지 없음).
+Only Node.js is needed (no extra packages).
 
 ```bash
 node server.js
 ```
 
-브라우저에서 http://localhost:8765 를 열고 음악 파일을 끌어다 놓습니다.
+Open http://localhost:8765 in a browser and drag and drop a music file.
 
-- 플레이: 4레인 `D F J K` (5~7레인 선택 가능), `Esc` 종료
-- 채보 수정: 칸 클릭으로 노트 추가/삭제, `Enter` 재생, `Ctrl+S` 저장
+- Play: 4 lanes on `D F J K` (5–7 lanes selectable), `Esc` to quit
+- Edit a chart: click a cell to add/remove a note, `Enter` to play back, `Ctrl+S` to save
 
-## 구성
+## Layout
 
-| 파일 | 역할 |
+| File | Role |
 |---|---|
-| `js/analyzer.js` | 오디오 → 온셋 강도, 멜 스펙트럼, 크로마, 타악/화성 온셋, BPM·첫 박 추정, 틱 격자 특징 |
-| `js/structure.js` | 틱 격자 특징 → 구간 경계, 반복, 구간 세기 |
-| `js/generator.js` | 특징과 구조 → 채보 (규칙 기반, 첫 교사) |
-| `js/game.js` | 플레이 화면과 판정 |
-| `js/editor.js` | 채보 에디터 |
-| `server.js` | 정적 파일 제공, `data/` 저장 |
-| `ml/` | 학습 코드 (Python, PyTorch), 환경 점검 `check_env.py` |
-| `requirements.txt`, `requirements.lock.txt` | 학습 환경 의존성 (직접 의존성 / 전체 고정) |
+| `js/analyzer.js` | Audio → onset strength, mel spectrum, chroma, percussive/harmonic onsets, BPM and first-beat estimation, tick-grid features |
+| `js/structure.js` | Tick-grid features → section boundaries, repetition, section intensity |
+| `js/generator.js` | Features and structure → chart (rule-based, the first teacher) |
+| `js/game.js` | Play screen and judgment |
+| `js/editor.js` | Chart editor |
+| `server.js` | Serves static files, saves to `data/` |
+| `ml/` | Training code (Python, PyTorch), environment check `check_env.py` |
+| `requirements.txt`, `requirements.lock.txt` | Training-environment dependencies (direct dependencies / fully pinned) |
 
-## 데이터
+## Data
 
-`data/` 폴더에 쌓이며 저장소에는 올리지 않습니다.
+Accumulates in the `data/` folder and is not uploaded to the repository.
 
-- `data/songs/<songId>/grid-<bpm>-<첫 박 ms>.json`: 16분음표 틱 단위로 정렬된 특징 시퀀스(멜 40, 크로마 12, 타악/화성 온셋, 음량)와 곡 구조
-- `data/charts/<songId>/<난이도>-<레인>k.json`: 에디터로 수정한 채보와, 수정 전 자동 생성 결과
-- `data/plays.jsonl`: 한 줄에 한 판. 노트별 타이밍 오차(ms), 미스, 노트 없는 곳을 친 입력
+- `data/songs/<songId>/grid-<bpm>-<first beat ms>.json`: the feature sequence aligned to 16th-note ticks (mel 40, chroma 12, percussive/harmonic onsets, loudness) and the song structure
+- `data/charts/<songId>/<difficulty>-<lanes>k.json`: the chart corrected in the editor, plus the auto-generated result before correction
+- `data/plays.jsonl`: one play per line. Per-note timing error (ms), misses, presses where there was no note
 
-`songId`는 파일 내용의 해시입니다.
+`songId` is a hash of the file content.
 
-## 학습 환경
+## Training environment
 
 ```bash
 py -3.14 -m venv .venv
@@ -89,9 +95,9 @@ py -3.14 -m venv .venv
 .venv\Scripts\python ml\check_env.py
 ```
 
-`requirements.txt`는 직접 의존성(torch)만, `requirements.lock.txt`는 그때 설치돼 있던 전체 패키지를 고정한 것입니다. torch의 `+cu130` 빌드는 PyPI에 없어 두 파일 모두 PyTorch 전용 인덱스를 `--extra-index-url`로 함께 적어 두었습니다.
+`requirements.txt` holds only the direct dependency (torch); `requirements.lock.txt` pins every package that was installed at the time. The `+cu130` build of torch is not on PyPI, so both files also list the PyTorch index with `--extra-index-url`.
 
-`ml/check_env.py`는 GPU에서 실제로 커널이 도는지와 `data/`의 학습 데이터 개수를 확인합니다.
+`ml/check_env.py` checks that a kernel actually runs on the GPU and counts the training data in `data/`.
 
 ```
 python 3.14.7 / torch 2.14.1+cu130 / cuda 13.0
@@ -99,12 +105,14 @@ GPU: NVIDIA GeForce RTX 3070, 8.0 GiB, 행렬곱 확인 ...
 data/: 특징 N개, 수정본 N개, 플레이 기록 N판
 ```
 
-## 작업 방식
+(The script prints in Korean: "matmul check", and "N features, N corrections, N plays".)
 
-- [state.md](state.md): 지금 상태, 다음 작업, 보류 사항. 작업 단위마다 갱신합니다.
-- [docs/adr](docs/adr/README.md): 되돌리기 어려운 결정과 이유, 버린 대안.
-- `CLAUDE.md`: AI 에이전트 세션이 위 두 문서를 이어받도록 하는 설정(state.md 자동 로드). 갱신 스킬 `/harness:state`와 갱신 누락을 알리는 Stop 훅은 사용자 범위 Claude Code 플러그인 `harness`가 맡는다. (ADR-0009, ADR-0010)
+## How the work is run
 
-## 라이선스
+- [docs/adr](docs/adr/README.md): decisions that are hard to reverse, their reasons, and the alternatives that were dropped.
+- `CLAUDE.md`: working rules for AI agent sessions. The current state, next tasks and pending items live in a local file, `state.md`, which is not committed; `CLAUDE.local.md`, also outside the repository, loads it every session. The update skill `/harness:state` and the Stop hook that flags a missed update come from the user-scope Claude Code plugin `harness`. (ADR-0009, ADR-0010, ADR-0012)
+- CI: every push runs a public-repository hygiene check (local files that must not be tracked, home-directory absolute paths). There is no test suite yet. (ADR-0012)
 
-MIT ([LICENSE](LICENSE)). 코드와 문서에만 적용됩니다. 음악 파일, `data/`의 개인 데이터, 학습한 모델 가중치는 저장소에 들어 있지 않습니다. (ADR-0011)
+## License
+
+MIT ([LICENSE](LICENSE)). It covers the code and documents only. Music files, the personal data in `data/`, and trained model weights are not in the repository. (ADR-0011)
