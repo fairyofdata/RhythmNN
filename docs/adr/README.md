@@ -14,3 +14,4 @@
 | [0008](0008-pytorch-environment.md) | 학습 환경 — 프로젝트 내 venv, Python 3.14, PyTorch CUDA 13.0 | 채택 | 2026-11-01 |
 | [0009](0009-session-state-file.md) | 세션 간 작업 상황은 state.md로 넘기고, CLAUDE.md와 Stop 훅으로 유지한다 | 채택 | 2026-11-24 |
 | [0010](0010-harness-plugin.md) | 갱신 스킬과 Stop 훅을 레포 사본에서 사용자 범위 플러그인으로 옮긴다 | 채택 | 2026-11-24 |
+| [0011](0011-public-repo-mit.md) | 레포를 MIT 라이선스로 공개한다 | 채택 | 2026-12-03 |

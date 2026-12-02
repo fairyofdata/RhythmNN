@@ -4,7 +4,7 @@
     {
       "name": "rhythmnn",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["C:/Users/fairy/gitdev/RhythmNN/server.js"],
+      "runtimeArgs": ["server.js"],
       "port": 8765
     }
   ]
