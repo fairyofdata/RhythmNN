@@ -1,13 +1,15 @@
 # 작업 상황
 
-갱신: 2026-11-28 · 갱신 절차는 `/harness:state` · 결정 기록은 [docs/adr](docs/adr/README.md)
+갱신: 2026-12-03 · 갱신 절차는 `/harness:state` · 결정 기록은 [docs/adr](docs/adr/README.md)
 
 ## 현재 상태
 
 - 게임 기본 흐름이 동작한다: 오디오 분석(BPM·첫 박·멜·크로마·HPSS) → 구조 분석(SSM 구간·반복) → 규칙 생성 채보 → 키보드 플레이 → 에디터 수정 → `data/` 저장.
 - 학습 환경 구성 완료(ADR-0008): `.venv`, torch 2.14.1+cu130, RTX 3070 8GB. `ml/check_env.py`로 점검.
-- 의존성 명시: `requirements.txt`(직접 의존성 torch만), `requirements.lock.txt`(pip freeze 전체 고정). torch의 +cu130 빌드는 PyPI에 없어 `--extra-index-url https://download.pytorch.org/whl/cu130`이 필요하며 두 파일에 적어 두었다. 아직 커밋하지 않았다.
-- 학습 데이터: 새 형식 특징 파일 0개, 수정 채보 0개, 플레이 기록 1판(그 곡의 특징 파일은 이전 형식이라 곡을 다시 열면 새 형식이 생긴다).
+- 의존성 명시: `requirements.txt`(직접 의존성 torch만), `requirements.lock.txt`(pip freeze 전체 고정). torch의 +cu130 빌드는 PyPI에 없어 `--extra-index-url https://download.pytorch.org/whl/cu130`이 필요하며 두 파일에 적어 두었다(커밋 5a64e3c). 옛 `ml/requirements.txt`가 아직 남아 있다(아래 보류).
+- 저장소가 `C:\Users\fairy\gitdev\RhythmNN`으로 이동 완료. venv는 재생성하지 않았고 `ml/check_env.py`가 통과한다(2026-12-03 실측: python 3.14.7 / torch 2.14.1+cu130 / RTX 3070에서 커널 동작). `.claude/launch.json`의 `server.js` 경로도 새 경로로 고쳤으나 아직 커밋하지 않았고, 이동 때 생긴 `.claude/launch.json.bak-reorg-20261103-194434`가 남아 있다.
+- README의 학습 환경·구성 절을 루트 `requirements.txt`/`requirements.lock.txt` 기준으로 갱신(2026-12-03). 아직 커밋하지 않았다.
+- 학습 데이터: 새 형식 특징 파일 0개, 수정 채보 0개, 플레이 기록 1판(2026-12-03 `check_env.py`로 확인). 그 곡의 특징 파일은 이전 형식이라 곡을 다시 열면 새 형식이 생긴다.
 
 ## 다음 작업
 
@@ -22,7 +24,7 @@
 - **채보가 음악에 맞는지 귀로 확인**: 아직 사용자 판정 없음. 인트로 밀도(0.8+0.5·세기), 후보 임계값 1.2, 반복 유사도 0.6 등은 듣고 조정해야 한다. → 평가 세트 작업 때 함께.
 - **멜로디 음높이 추적**: 지금은 멜 대역 무게중심으로 레인을 정한다. 실제 주선율 추적은 미뤘다. → 첫 모델 결과를 보고 필요성 판단.
 - **Python 3.14 호환성**: 일부 패키지에 휠이 없을 수 있다. 막히면 3.12 venv를 추가하는 ADR. (ADR-0008)
-- **폴더 이동 예정**: 홈 디렉터리 대분류 정리로 이 저장소가 `C:\Users\fairy\gitdev\RhythmNN`으로 간다. venv는 재생성하지 않는다 — activate 스크립트의 `VIRTUAL_ENV` 경로만 고치면 된다(실측: 이동 후에도 `python.exe`와 `python -m pip`은 정상, `Scripts\*.exe` 셔임만 조용히 실패). → 이동 후 `.claude/launch.json`의 `server.js` 절대경로가 함께 바뀌었는지 확인.
+- **의존성 파일 중복**: 루트 `requirements.txt`(torch만)와 옛 `ml/requirements.txt`(torch + numpy==2.5.4)가 둘 다 추적되고 있다. README는 루트 쪽을 가리키게 고쳤다. `ml/requirements.txt`를 지우면 numpy 핀이 사라지므로 어느 쪽을 정본으로 할지 사용자 확인 대기.
 - **ChronoKuji 통합**: 테마곡 클리어 → 쿠지권 같은 막연한 장기 아이디어. 이미지·음악을 전부 AI 생성으로 바꿔 저작권 문제를 풀어야 연결·공개 가능. 공개할 때는 게임 속 음악뿐 아니라 개인 라이브러리로 학습한 모델 가중치를 함께 배포해도 되는지도 따로 검토해야 한다(법적으로 미정리 영역, 2026-11-01 논의). 지금은 작업하지 않는다.
   - 공개 시 주된 논거: 모델은 p(채보 | 오디오)만 학습하고 오디오 분포는 학습하지 않으므로, 외우더라도 나오는 것은 채보뿐이고 음악은 출력할 수 없다.
   - "여러 곡이 섞여 되돌릴 수 없다"는 논거로는 약하다: 신경망은 학습 데이터를 암기할 수 있고, 곡 수가 적은 개인 데이터는 오히려 암기가 쉽다.

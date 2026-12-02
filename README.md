@@ -50,7 +50,8 @@ node server.js
 | `js/game.js` | 플레이 화면과 판정 |
 | `js/editor.js` | 채보 에디터 |
 | `server.js` | 정적 파일 제공, `data/` 저장 |
-| `ml/` | 학습 코드 (Python, PyTorch) |
+| `ml/` | 학습 코드 (Python, PyTorch), 환경 점검 `check_env.py` |
+| `requirements.txt`, `requirements.lock.txt` | 학습 환경 의존성 (직접 의존성 / 전체 고정) |
 
 ## 데이터
 
@@ -66,8 +67,18 @@ node server.js
 
 ```bash
 py -3.14 -m venv .venv
-.venv\Scripts\python -m pip install -r ml\requirements.txt
+.venv\Scripts\python -m pip install -r requirements.txt
 .venv\Scripts\python ml\check_env.py
+```
+
+`requirements.txt`는 직접 의존성(torch)만, `requirements.lock.txt`는 그때 설치돼 있던 전체 패키지를 고정한 것입니다. torch의 `+cu130` 빌드는 PyPI에 없어 두 파일 모두 PyTorch 전용 인덱스를 `--extra-index-url`로 함께 적어 두었습니다.
+
+`ml/check_env.py`는 GPU에서 실제로 커널이 도는지와 `data/`의 학습 데이터 개수를 확인합니다.
+
+```
+python 3.14.7 / torch 2.14.1+cu130 / cuda 13.0
+GPU: NVIDIA GeForce RTX 3070, 8.0 GiB, 행렬곱 확인 ...
+data/: 특징 N개, 수정본 N개, 플레이 기록 N판
 ```
 
 ## 작업 방식
