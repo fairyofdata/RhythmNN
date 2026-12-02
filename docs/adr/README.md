@@ -15,3 +15,4 @@
 | [0009](0009-session-state-file.md) | 세션 간 작업 상황은 state.md로 넘기고, CLAUDE.md와 Stop 훅으로 유지한다 | 채택 | 2026-11-24 |
 | [0010](0010-harness-plugin.md) | 갱신 스킬과 Stop 훅을 레포 사본에서 사용자 범위 플러그인으로 옮긴다 | 채택 | 2026-11-24 |
 | [0011](0011-public-repo-mit.md) | 레포를 MIT 라이선스로 공개한다 | 채택 | 2026-12-03 |
+| [0012](0012-public-repo-harness.md) | 공개 레포 기준으로 — state.md는 git 밖, 위생 검사 CI, 3개 언어 README | 채택 | 2026-12-03 |
